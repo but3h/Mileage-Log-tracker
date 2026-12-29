@@ -1,0 +1,6 @@
+{
+  "name": "Mileage & OT Log",
+  "description": "Offline-ready corporate vehicle mileage, trip, and overtime tracker for Android and iOS with Daily PNG and Monthly PDF reports.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,1669 @@
+<!DOCTYPE html>
+<html lang="my">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mileage & OT Log Tracker (v3 - Corporate)</title>
+  <!-- html2canvas for PNG Export & jsPDF for PDF Export -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: rgba(30, 41, 59, 0.9);
+      --border: rgba(148, 163, 184, 0.22);
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --primary: #4f46e5;
+      --primary-hover: #4338ca;
+      --success: #10b981;
+      --danger: #ef4444;
+      --warning: #f59e0b;
+      --info: #38bdf8;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    }
+
+    body {
+      background: radial-gradient(circle at top, #1e293b, #0f172a);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 16px;
+      display: flex;
+      justify-content: center;
+    }
+
+    .app {
+      width: 100%;
+      max-width: 500px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      padding-bottom: 40px;
+    }
+
+    .card {
+      background: var(--card);
+      backdrop-filter: blur(12px);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+    }
+
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+
+    .header h1 {
+      font-size: 1.2rem;
+      font-weight: 700;
+    }
+
+    .icon-btn {
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 10px;
+      padding: 7px 12px;
+      cursor: pointer;
+      font-size: 0.9rem;
+    }
+
+    .icon-btn:hover { background: rgba(255, 255, 255, 0.16); }
+
+    .date-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: rgba(15, 23, 42, 0.65);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 6px 10px;
+      margin-bottom: 6px;
+    }
+
+    .date-center {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+    }
+
+    .date-bar input[type="date"] {
+      background: transparent;
+      border: none;
+      color: var(--text);
+      font-size: 0.95rem;
+      font-weight: 600;
+      text-align: center;
+      color-scheme: dark;
+    }
+
+    .day-name-text {
+      font-size: 0.78rem;
+      color: #a5b4fc;
+      font-weight: 600;
+    }
+
+    .day-type-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin: 10px 0 12px;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.76rem;
+      font-weight: 600;
+    }
+
+    .badge-normal { background: rgba(148, 163, 184, 0.18); color: #e2e8f0; }
+    .badge-sunday { background: rgba(245, 158, 11, 0.2); color: #fcd34d; border: 1px solid rgba(245, 158, 11, 0.4); }
+    .badge-holiday { background: rgba(239, 68, 68, 0.2); color: #fca5a5; border: 1px solid rgba(239, 68, 68, 0.4); }
+    .badge-off { background: rgba(56, 189, 248, 0.2); color: #7dd3fc; border: 1px solid rgba(56, 189, 248, 0.4); }
+
+    .vehicle-info {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      font-size: 0.82rem;
+      color: var(--muted);
+      background: rgba(15, 23, 42, 0.45);
+      padding: 10px;
+      border-radius: 10px;
+    }
+
+    .vehicle-info div strong {
+      color: var(--text);
+      display: block;
+      font-size: 0.9rem;
+      margin-top: 2px;
+    }
+
+    .carry-banner {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: rgba(56, 189, 248, 0.12);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      color: #bae6fd;
+      border-radius: 10px;
+      padding: 8px 12px;
+      font-size: 0.82rem;
+      margin-top: 10px;
+    }
+
+    .carry-banner strong { color: #fff; font-size: 0.88rem; }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .stat-box {
+      background: linear-gradient(135deg, rgba(49, 46, 129, 0.78), rgba(30, 27, 75, 0.88));
+      border: 1px solid rgba(99, 102, 241, 0.38);
+      padding: 10px 12px;
+      border-radius: 12px;
+    }
+
+    .stat-box span {
+      font-size: 0.75rem;
+      color: #c7d2fe;
+      display: block;
+    }
+
+    .stat-box strong {
+      font-size: 1.12rem;
+      color: #fff;
+      display: block;
+      margin-top: 2px;
+    }
+
+    .stat-box.secondary {
+      background: rgba(15, 23, 42, 0.6);
+      border-color: var(--border);
+    }
+
+    .stat-box.secondary span { color: var(--muted); }
+    .stat-box.warning {
+      background: rgba(245, 158, 11, 0.14);
+      border-color: rgba(245, 158, 11, 0.4);
+    }
+    .stat-box.warning strong { color: #fcd34d; }
+
+    .export-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    .btn {
+      width: 100%;
+      padding: 10px 12px;
+      border: none;
+      border-radius: 10px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      color: #fff;
+      transition: 0.2s;
+    }
+
+    .btn-sm { padding: 6px 10px; font-size: 0.78rem; width: auto; }
+    .btn-primary { background: var(--primary); }
+    .btn-primary:hover { background: var(--primary-hover); }
+    .btn-success { background: var(--success); }
+    .btn-danger { background: var(--danger); }
+    .btn-warning { background: var(--warning); color: #0f172a; }
+    .btn-outline {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--text);
+    }
+
+    .form-group { margin-bottom: 10px; }
+
+    .form-group label {
+      display: block;
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+
+    .form-group input, .form-group select {
+      width: 100%;
+      padding: 9px 11px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: rgba(15, 23, 42, 0.75);
+      color: var(--text);
+      font-size: 0.92rem;
+    }
+
+    .checkbox-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(15, 23, 42, 0.5);
+      border: 1px solid var(--border);
+      padding: 9px 11px;
+      border-radius: 10px;
+      margin-bottom: 10px;
+      font-size: 0.84rem;
+      cursor: pointer;
+    }
+
+    .checkbox-row input[type="checkbox"] {
+      width: 16px;
+      height: 16px;
+      accent-color: var(--primary);
+    }
+
+    .toggle-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 8px 0;
+      border-bottom: 1px solid var(--border);
+      font-size: 0.86rem;
+    }
+    .toggle-row:last-child { border-bottom: none; }
+
+    .active-trip-box {
+      border: 1px solid rgba(245, 158, 11, 0.55);
+      background: rgba(245, 158, 11, 0.08);
+    }
+
+    .active-tag {
+      display: inline-block;
+      background: var(--warning);
+      color: #0f172a;
+      font-size: 0.74rem;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 6px;
+      margin-bottom: 8px;
+    }
+
+    .trip-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .trip-item {
+      background: rgba(15, 23, 42, 0.58);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 11px 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+    }
+
+    .trip-item.personal { border-style: dashed; opacity: 0.82; }
+    .trip-meta { flex: 1; }
+    .trip-route { font-weight: 600; font-size: 0.92rem; margin-bottom: 4px; }
+    .trip-sub { font-size: 0.78rem; color: var(--muted); line-height: 1.4; }
+    .trip-tags { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 5px; }
+    .tag { font-size: 0.7rem; padding: 2px 6px; border-radius: 5px; font-weight: 600; }
+    .tag-office { background: rgba(16, 185, 129, 0.18); color: #6ee7b7; }
+    .tag-excluded { background: rgba(148, 163, 184, 0.2); color: #cbd5e1; }
+    .tag-ot { background: rgba(245, 158, 11, 0.22); color: #fcd34d; }
+
+    .trip-right { text-align: right; min-width: 78px; }
+    .trip-km { font-weight: 700; color: var(--success); font-size: 0.98rem; margin-bottom: 4px; }
+    .trip-km.excluded { color: var(--muted); }
+
+    .del-btn {
+      background: rgba(239, 68, 68, 0.15);
+      color: #fca5a5;
+      border: none;
+      border-radius: 6px;
+      padding: 4px 8px;
+      font-size: 0.72rem;
+      cursor: pointer;
+    }
+
+    .empty { text-align: center; color: var(--muted); font-size: 0.88rem; padding: 16px 0; }
+
+    .month-row {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.85rem;
+      padding: 5px 0;
+      border-bottom: 1px dashed rgba(148, 163, 184, 0.18);
+    }
+    .month-row:last-child { border-bottom: none; }
+    .month-row strong { color: var(--text); }
+    .month-row.total {
+      font-size: 0.96rem;
+      padding-top: 8px;
+      border-top: 1px solid var(--border);
+      margin-top: 4px;
+    }
+    .month-row.total strong { color: #fcd34d; }
+
+    /* Modal */
+    .modal-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.72);
+      backdrop-filter: blur(4px);
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 100;
+    }
+    .modal-backdrop.open { display: flex; }
+
+    .modal {
+      width: 100%;
+      max-width: 440px;
+      max-height: 90vh;
+      overflow-y: auto;
+      background: #1e293b;
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 18px;
+    }
+
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+
+    .section-title {
+      font-size: 0.82rem;
+      color: #a5b4fc;
+      font-weight: 700;
+      margin: 14px 0 6px;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+    }
+
+    /* Simple A4-like Spreadsheet PNG Export Template */
+    #pngExportContainer {
+      position: fixed;
+      left: -9999px;
+      top: 0;
+      width: 794px; /* ~A4 width at 96dpi */
+      background: #ffffff;
+      color: #111827;
+      font-family: Arial, "Helvetica Neue", sans-serif;
+    }
+
+    .a4-sheet {
+      background: #ffffff;
+      padding: 28px 32px;
+      border: 1px solid #9ca3af;
+    }
+
+    .a4-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      border-bottom: 1.5px solid #111827;
+      padding-bottom: 8px;
+      margin-bottom: 12px;
+    }
+
+    .a4-top h2 {
+      font-size: 15px;
+      font-weight: 700;
+      color: #111827;
+      margin-bottom: 2px;
+    }
+
+    .a4-top p {
+      font-size: 11px;
+      color: #374151;
+    }
+
+    .a4-date {
+      text-align: right;
+      font-size: 11.5px;
+      color: #111827;
+      line-height: 1.4;
+    }
+
+    .a4-info-table, .a4-grid-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 11.5px;
+      margin-bottom: 12px;
+    }
+
+    .a4-info-table td, .a4-info-table th,
+    .a4-grid-table td, .a4-grid-table th {
+      border: 1px solid #374151;
+      padding: 6px 8px;
+      color: #111827;
+      text-align: left;
+      vertical-align: middle;
+    }
+
+    .a4-info-table th, .a4-grid-table th {
+      background: #f3f4f6;
+      font-weight: 700;
+    }
+
+    .a4-signs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 48px;
+      margin-top: 28px;
+    }
+
+    .a4-sign-line {
+      border-top: 1px solid #374151;
+      padding-top: 5px;
+      text-align: center;
+      font-size: 11px;
+      color: #111827;
+    }
+
+    .a4-foot {
+      margin-top: 14px;
+      font-size: 10px;
+      color: #4b5563;
+      display: flex;
+      justify-content: space-between;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <!-- Daily Report Card -->
+    <div id="dailyReportCard" class="card">
+      <div class="header">
+        <h1>🚗 Mileage & OT Log</h1>
+        <button class="icon-btn" onclick="openSettings()">⚙️ Settings</button>
+      </div>
+
+      <div class="date-bar">
+        <button class="icon-btn" onclick="changeDate(-1)">◀</button>
+        <div class="date-center">
+          <input type="date" id="selectedDate" onchange="renderAll()" />
+          <div id="selectedDayName" class="day-name-text">-</div>
+        </div>
+        <button class="icon-btn" onclick="changeDate(1)">▶</button>
+      </div>
+
+      <div class="day-type-row">
+        <div id="dayBadges" style="display:flex; flex-wrap:wrap; gap:5px;"></div>
+        <div style="display:flex; gap:5px;">
+          <button id="btnToggleHoliday" class="btn btn-sm btn-outline" onclick="promptDateFlag('holiday')">ရုံးပိတ်ရက်</button>
+          <button id="btnToggleDayOff" class="btn btn-sm btn-outline" onclick="promptDateFlag('dayoff')">ပိတ်ရက်</button>
+        </div>
+      </div>
+      <div id="dayFlagNoteBar" class="carry-banner" style="display:none; margin-top:0; margin-bottom:10px; background:rgba(245,158,11,0.12); border-color:rgba(245,158,11,0.35); color:#fde68a;">
+        <span id="dayFlagNoteText">-</span>
+      </div>
+
+      <div class="vehicle-info">
+        <div>Car Number<strong id="displayCarNo">-</strong></div>
+        <div>Car Type<strong id="displayCarType">-</strong></div>
+        <div>Driver Name<strong id="displayDriver">-</strong></div>
+        <div>Fuel Type<strong id="displayFuelType">-</strong></div>
+      </div>
+
+      <div class="carry-banner">
+        <span id="rangeKmLabel">ဒီလအတွင်း (Range) Office Use KM</span>
+        <strong id="displayRangeKm">0 KM</strong>
+      </div>
+      <div class="carry-banner" style="margin-top:6px;">
+        <span>မနေ့ကအထိ စုစုပေါင်း (Brought Forward)</span>
+        <strong id="displayPrevKm">0 KM</strong>
+      </div>
+
+      <div class="stats-grid">
+        <div class="stat-box">
+          <span id="dailyUsageKmLabel">Office Use KM (Today)</span>
+          <strong id="dailyOfficeKm">0 KM</strong>
+        </div>
+        <div class="stat-box secondary">
+          <span>Cumulative (မနေ့ + ဒီနေ့)</span>
+          <strong id="dailyCumulativeKm">0 KM</strong>
+        </div>
+        <div class="stat-box warning">
+          <span id="dailyOtLabel">OT / Holiday Hours</span>
+          <strong id="dailyOtHours">0 hr</strong>
+        </div>
+        <div class="stat-box warning">
+          <span>OT / Holiday Pay</span>
+          <strong id="dailyOtPay">0 MMK</strong>
+        </div>
+      </div>
+
+      <div class="export-row">
+        <button class="btn btn-primary" onclick="exportDailyPNG()">🖼️ Daily PNG</button>
+        <button class="btn btn-outline" onclick="exportMonthlyPDF()">📄 Monthly PDF</button>
+      </div>
+    </div>
+
+    <!-- Active Trip Card -->
+    <div id="activeTripCard" class="card active-trip-box" style="display: none;">
+      <span class="active-tag">● ONGOING TRIP</span>
+      <div style="font-size: 0.95rem; font-weight: 600; margin-bottom: 4px;" id="activeRoute"></div>
+      <div style="font-size: 0.82rem; color: var(--muted); margin-bottom: 10px;" id="activeMeta"></div>
+      <div class="form-group">
+        <label>End KM (ရောက်ရှိ ကီလိုမီတာ)</label>
+        <input type="number" id="endKmInput" placeholder="e.g. 10035" />
+      </div>
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
+        <button class="btn btn-success" onclick="endTrip()">⏹ End Trip</button>
+        <button class="btn btn-danger" onclick="cancelActiveTrip()">Cancel</button>
+      </div>
+    </div>
+
+    <!-- Start New Trip Card -->
+    <div id="startTripCard" class="card">
+      <h2 style="font-size: 1.02rem; margin-bottom: 10px;">▶ Start New Trip</h2>
+      <div class="form-group">
+        <label>Start KM (လက်ရှိ ကီလိုမီတာ)</label>
+        <input type="number" id="startKmInput" placeholder="e.g. 10015" />
+      </div>
+      <div class="form-group">
+        <label>Departure (စထွက်မည့်နေရာ - မှတ်ထားပြီးသားမှ ရွေးနိုင်/ရိုက်နိုင်)</label>
+        <input type="text" id="departureInput" list="locationHistoryList" placeholder="ဥပမာ - Home" />
+        <div id="departureChips" style="display:flex; flex-wrap:wrap; gap:5px; margin-top:6px;"></div>
+      </div>
+      <div class="form-group">
+        <label>Arrival (သွားမည့်နေရာ - မှတ်ထားပြီးသားမှ ရွေးနိုင်/ရိုက်နိုင်)</label>
+        <input type="text" id="arrivalInput" list="locationHistoryList" placeholder="ဥပမာ - Office" />
+        <div id="arrivalChips" style="display:flex; flex-wrap:wrap; gap:5px; margin-top:6px;"></div>
+      </div>
+      <datalist id="locationHistoryList"></datalist>
+
+      <label class="checkbox-row">
+        <input type="checkbox" id="isOfficeUseInput" checked />
+        <span><strong id="startUsageLabelText">Office Use ထဲ ထည့်တွက်မည်</strong><br><small style="color:var(--muted);">အိမ် ↔ ကြိုရမည့်နေရာ/အပြန်လမ်း မတွက်လိုလျှင် အမှန်ခြစ်ဖြုတ်ပါ</small></span>
+      </label>
+
+      <button class="btn btn-success" onclick="startTrip()">▶ Start Trip (လက်ရှိအချိန်ဖြင့် စမည်)</button>
+    </div>
+
+    <!-- Daily Trips List -->
+    <div id="tripListCard" class="card">
+      <h2 style="font-size: 0.98rem; margin-bottom: 10px;">📋 Trip History (Today)</h2>
+      <div id="tripList" class="trip-list"></div>
+    </div>
+
+    <!-- Monthly Summary Card -->
+    <div class="card">
+      <h2 style="font-size: 0.98rem; margin-bottom: 8px;" id="monthlyTitle">📊 Monthly Summary</h2>
+      <div id="monthlySummaryContent"></div>
+    </div>
+  </div>
+
+  <!-- Settings Modal -->
+  <div id="settingsModal" class="modal-backdrop">
+    <div class="modal">
+      <div class="modal-header">
+        <h3>⚙️ Settings</h3>
+        <button class="icon-btn" onclick="closeSettings()">✕</button>
+      </div>
+
+      <div class="section-title">Company & Vehicle Info</div>
+      <div class="form-group">
+        <label>ကုမ္ပဏီ / ဌာန အမည် (Company / Dept Name)</label>
+        <input type="text" id="setCompanyName" placeholder="e.g. Daily Vehicle Mileage Report" />
+      </div>
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+        <div class="form-group">
+          <label>အသုံးပြုမှု အမည် (Usage Label Preset)</label>
+          <select id="setUsageLabelPreset" onchange="handleUsagePresetChange()">
+            <option value="Office Use">Office Use</option>
+            <option value="CEO Use">CEO Use</option>
+            <option value="MD Use">MD Use</option>
+            <option value="Client Use">Client Use</option>
+            <option value="custom">စိတ်ကြိုက် (Custom)</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>စိတ်ကြိုက် အမည် (Custom Usage Label)</label>
+          <input type="text" id="setUsageLabelCustom" placeholder="e.g. CEO Use" />
+        </div>
+      </div>
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+        <div class="form-group">
+          <label>ကားနံပါတ် (Car Number)</label>
+          <input type="text" id="setCarNo" placeholder="e.g. 7N/9571" />
+        </div>
+        <div class="form-group">
+          <label>ကားအမျိုးအစား (Car Type)</label>
+          <input type="text" id="setCarType" placeholder="e.g. Hyundai H1" />
+        </div>
+        <div class="form-group">
+          <label>ဆီအမျိုးအစား (Fuel Type)</label>
+          <input type="text" id="setFuelType" placeholder="e.g. Diesel / EV" />
+        </div>
+        <div class="form-group">
+          <label>Driver Name</label>
+          <input type="text" id="setDriver" placeholder="e.g. ZARNI MAUNG" />
+        </div>
+      </div>
+
+      <div class="section-title">Calculation Toggles (On / Off)</div>
+      <label class="toggle-row">
+        <span>OT တွက်ချက်မှု (6:00 PM ကျော်လျှင်)</span>
+        <input type="checkbox" id="setEnableOT" />
+      </label>
+      <label class="toggle-row">
+        <span>Sunday / အစိုးရရုံးပိတ်ရက် တွက်ချက်မှု</span>
+        <input type="checkbox" id="setEnableHoliday" />
+      </label>
+      <label class="toggle-row">
+        <span>တစ်လ ကီလိုကျော်ကြေး တွက်ချက်မှု</span>
+        <input type="checkbox" id="setEnableExtraKm" />
+      </label>
+
+      <div class="section-title">Export Settings</div>
+      <label class="toggle-row">
+        <span><strong>PNG ထုတ်ရာတွင် OT များ ထည့်သွင်းပြသမည်</strong></span>
+        <input type="checkbox" id="setShowOTInPNG" />
+      </label>
+      <label class="toggle-row">
+        <span><strong>PNG ထုတ်ရာတွင် Price (ငွေပမာဏ) ထည့်သွင်းပြသမည်</strong></span>
+        <input type="checkbox" id="setShowPriceInPNG" />
+      </label>
+      <label class="toggle-row">
+        <span><strong>PNG ထုတ်ရာတွင် Signature (Driver / Checked) ထည့်မည်</strong></span>
+        <input type="checkbox" id="setShowSignaturesInPNG" />
+      </label>
+      <label class="toggle-row">
+        <span><strong>PDF ထုတ်ရာတွင် Price (ငွေပမာဏ) ထည့်သွင်းပြသမည်</strong></span>
+        <input type="checkbox" id="setShowPriceInPDF" />
+      </label>
+
+      <div class="section-title">Rates & Limits (MMK)</div>
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+        <div class="form-group">
+          <label>Work Start (HH:MM)</label>
+          <input type="time" id="setWorkStart" />
+        </div>
+        <div class="form-group">
+          <label>Work End (HH:MM)</label>
+          <input type="time" id="setWorkEnd" />
+        </div>
+        <div class="form-group">
+          <label>OT Rate (per Hour)</label>
+          <input type="number" id="setOtRate" />
+        </div>
+        <div class="form-group">
+          <label>Sun/Holiday (per Hour)</label>
+          <input type="number" id="setHolidayRate" />
+        </div>
+        <div class="form-group">
+          <label>Monthly Limit (KM)</label>
+          <input type="number" id="setMonthlyLimit" />
+        </div>
+        <div class="form-group">
+          <label>Extra KM Rate (per KM)</label>
+          <input type="number" id="setExtraKmRate" />
+        </div>
+      </div>
+
+      <button class="btn btn-primary" style="margin-top:8px;" onclick="saveSettings()">Save Settings</button>
+    </div>
+  </div>
+
+  <!-- Edit Trip Modal -->
+  <div id="editTripModal" class="modal-backdrop">
+    <div class="modal" style="max-width:400px;">
+      <div class="modal-header">
+        <h3>✏️ Edit Trip</h3>
+        <button class="icon-btn" onclick="closeEditTripModal()">✕</button>
+      </div>
+      <input type="hidden" id="editTripId" />
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+        <div class="form-group">
+          <label>Start Time (HH:MM)</label>
+          <input type="time" id="editStartTime" />
+        </div>
+        <div class="form-group">
+          <label>End Time (HH:MM)</label>
+          <input type="time" id="editEndTime" />
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Departure</label>
+        <input type="text" id="editDeparture" list="locationHistoryList" />
+      </div>
+      <div class="form-group">
+        <label>Arrival</label>
+        <input type="text" id="editArrival" list="locationHistoryList" />
+      </div>
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+        <div class="form-group">
+          <label>Start KM</label>
+          <input type="number" step="0.1" id="editStartKm" />
+        </div>
+        <div class="form-group">
+          <label>End KM</label>
+          <input type="number" step="0.1" id="editEndKm" />
+        </div>
+      </div>
+      <label class="checkbox-row">
+        <input type="checkbox" id="editIsOfficeUse" />
+        <span><strong id="editUsageLabelText">Office Use ထဲ ထည့်တွက်မည်</strong></span>
+      </label>
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:10px;">
+        <button class="btn btn-success" onclick="saveEditedTrip()">Save Changes</button>
+        <button class="btn btn-outline" onclick="closeEditTripModal()">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Yes/No Day Flag Modal -->
+  <div id="flagModal" class="modal-backdrop">
+    <div class="modal" style="max-width:360px;">
+      <div class="modal-header">
+        <h3 id="flagModalTitle">ပိတ်ရက် သတ်မှတ်ရန်</h3>
+        <button class="icon-btn" onclick="closeFlagModal()">✕</button>
+      </div>
+      <p id="flagModalDesc" style="font-size:0.86rem; color:var(--muted); margin-bottom:10px;"></p>
+      <div class="form-group">
+        <label>မှတ်ချက် / ပိတ်ရက်အမည် (Optional)</label>
+        <input type="text" id="flagNoteInput" placeholder="ဥပမာ - Independence Day / Sunday Off" />
+      </div>
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:12px;">
+        <button class="btn btn-success" onclick="confirmFlagChoice(true)">Yes (မှတ်တမ်းထည့်မည်)</button>
+        <button class="btn btn-danger" onclick="confirmFlagChoice(false)">No (ပယ်ဖျက်မည်)</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Hidden Corporate PNG Export Container -->
+  <div id="pngExportContainer"></div>
+
+  <script>
+    const KEY_SETTINGS = "ml_settings_v3";
+    const KEY_TRIPS = "ml_trips_v2"; // Keep compatibility with v2 data
+    const KEY_ACTIVE = "ml_active_trip_v2";
+    const KEY_LOCATIONS = "ml_locations_v2";
+    const KEY_DAY_FLAGS = "ml_day_flags_v2";
+
+    const defaultSettings = {
+      companyName: "CORPORATE FLEET MANAGEMENT",
+      usageLabel: "Office Use",
+      carNo: "7N/9571",
+      carType: "Hyundai H1",
+      fuelType: "Diesel",
+      driver: "ZARNI MAUNG",
+      enableOT: true,
+      enableHoliday: true,
+      enableExtraKm: true,
+      showOTInPNG: true,
+      showPriceInPNG: false,
+      showPriceInPDF: true,
+      showSignaturesInPNG: true,
+      workStart: "08:00",
+      workEnd: "18:00",
+      otRate: 8000,
+      holidayRate: 15000,
+      monthlyLimit: 3000,
+      extraKmRate: 1000
+    };
+
+    const DAY_NAMES_EN = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+    const DAY_NAMES_MY = ["တနင်္ဂနွေနေ့", "တနင်္လာနေ့", "အင်္ဂါနေ့", "ဗုဒ္ဓဟူးနေ့", "ကြာသပတေးနေ့", "သောကြာနေ့", "စနေနေ့"];
+
+    function getSettings() {
+      const savedV3 = JSON.parse(localStorage.getItem(KEY_SETTINGS));
+      const savedV2 = JSON.parse(localStorage.getItem("ml_settings_v2"));
+      return { ...defaultSettings, ...(savedV2 || {}), ...(savedV3 || {}) };
+    }
+    function getTrips() { return JSON.parse(localStorage.getItem(KEY_TRIPS)) || []; }
+    function getActiveTrip() { return JSON.parse(localStorage.getItem(KEY_ACTIVE)) || null; }
+    function getLocations() { return JSON.parse(localStorage.getItem(KEY_LOCATIONS)) || ["Home", "Office"]; }
+    function getDayFlags() { return JSON.parse(localStorage.getItem(KEY_DAY_FLAGS)) || {}; }
+
+    function saveLocation(loc) {
+      if (!loc) return;
+      const list = getLocations();
+      if (!list.includes(loc)) {
+        list.push(loc);
+        localStorage.setItem(KEY_LOCATIONS, JSON.stringify(list));
+      }
+    }
+
+    function getTodayDateStr() {
+      const now = new Date();
+      const offset = now.getTimezoneOffset();
+      return new Date(now.getTime() - offset * 60000).toISOString().split("T")[0];
+    }
+
+    function getCurrentTime24() {
+      const now = new Date();
+      return now.toTimeString().slice(0, 5);
+    }
+
+    function formatAMPM(time24) {
+      if (!time24) return "";
+      const [hStr, mStr] = time24.split(":");
+      let h = parseInt(hStr, 10);
+      const ampm = h >= 12 ? "PM" : "AM";
+      h = h % 12 || 12;
+      return `${h}:${mStr} ${ampm}`;
+    }
+
+    function timeToMinutes(time24) {
+      const [h, m] = time24.split(":").map(Number);
+      return h * 60 + m;
+    }
+
+    function getDayIndex(dateStr) {
+      const [y, m, d] = dateStr.split("-").map(Number);
+      return new Date(y, m - 1, d).getDay();
+    }
+
+    function getDateStatus(dateStr) {
+      const dayIdx = getDayIndex(dateStr);
+      const flags = getDayFlags()[dateStr] || {};
+      return {
+        dayIdx,
+        dayNameEn: DAY_NAMES_EN[dayIdx],
+        dayNameMy: DAY_NAMES_MY[dayIdx],
+        isSunday: dayIdx === 0,
+        isHoliday: !!flags.holiday,
+        isDayOff: !!flags.dayoff,
+        holidayNote: flags.holidayNote || "",
+        dayoffNote: flags.dayoffNote || ""
+      };
+    }
+
+    let pendingFlagType = null;
+
+    function promptDateFlag(type) {
+      pendingFlagType = type;
+      const dateStr = document.getElementById("selectedDate").value;
+      const status = getDateStatus(dateStr);
+      const allFlags = getDayFlags();
+      const current = allFlags[dateStr] || {};
+
+      const label = type === "holiday" ? "အစိုးရရုံးပိတ်ရက် (Public Holiday)" : "ပိတ်ရက် (Day Off)";
+      const isSet = type === "holiday" ? !!current.holiday : !!current.dayoff;
+      document.getElementById("flagModalTitle").textContent = label;
+      document.getElementById("flagModalDesc").textContent =
+        `${dateStr} (${status.dayNameEn}) ကို ${label} အဖြစ် Monthly PDF မှတ်တမ်းထဲ ထည့်သွင်းမလား? (လက်ရှိ: ${isSet ? "Yes" : "No"})`;
+      document.getElementById("flagNoteInput").value = current[type + "Note"] || "";
+      document.getElementById("flagModal").classList.add("open");
+    }
+
+    function closeFlagModal() {
+      pendingFlagType = null;
+      document.getElementById("flagModal").classList.remove("open");
+    }
+
+    function confirmFlagChoice(yes) {
+      if (!pendingFlagType) return;
+      const dateStr = document.getElementById("selectedDate").value;
+      const note = document.getElementById("flagNoteInput").value.trim();
+      const allFlags = getDayFlags();
+      if (!allFlags[dateStr]) allFlags[dateStr] = {};
+
+      if (yes) {
+        allFlags[dateStr][pendingFlagType] = true;
+        allFlags[dateStr][pendingFlagType + "Note"] = note || (pendingFlagType === "holiday" ? "Public Holiday" : "Day Off");
+      } else {
+        allFlags[dateStr][pendingFlagType] = false;
+        delete allFlags[dateStr][pendingFlagType + "Note"];
+      }
+
+      localStorage.setItem(KEY_DAY_FLAGS, JSON.stringify(allFlags));
+      closeFlagModal();
+      renderAll();
+    }
+
+    function formatExactDuration(hours) {
+      const totalMinutes = Math.max(0, Math.round(hours * 60));
+      const h = Math.floor(totalMinutes / 60);
+      const m = totalMinutes % 60;
+      if (h > 0 && m > 0) return `${h}h ${m}m`;
+      if (h > 0) return `${h}h`;
+      return `${m}m`;
+    }
+
+    function calcTripOT(trip, settings) {
+      if (!trip.isOfficeUse) return { otHours: 0, otMinutes: 0, otPay: 0, rate: 0, type: "Excluded" };
+
+      const status = getDateStatus(trip.date);
+      const startM = timeToMinutes(trip.startTime);
+      let endM = timeToMinutes(trip.endTime);
+      if (endM < startM) endM += 24 * 60;
+
+      const durationMinutes = Math.max(0, endM - startM);
+
+      if (status.isSunday || status.isHoliday) {
+        if (!settings.enableHoliday) return { otHours: 0, otMinutes: 0, otPay: 0, rate: 0, type: "Holiday(Off)" };
+        const rate = settings.holidayRate || 0;
+        const exactHours = durationMinutes / 60;
+        return {
+          otHours: exactHours,
+          otMinutes: durationMinutes,
+          otPay: Math.round(exactHours * rate),
+          rate,
+          type: status.isHoliday ? "Holiday" : "Sunday"
+        };
+      }
+
+      if (!settings.enableOT) return { otHours: 0, otMinutes: 0, otPay: 0, rate: 0, type: "Normal" };
+      const workEndM = timeToMinutes(settings.workEnd);
+      if (endM <= workEndM) return { otHours: 0, otMinutes: 0, otPay: 0, rate: 0, type: "Normal" };
+
+      const otStartM = Math.max(startM, workEndM);
+      const otMinutes = Math.max(0, endM - otStartM);
+      const exactHours = otMinutes / 60;
+      const rate = settings.otRate || 0;
+      return {
+        otHours: exactHours,
+        otMinutes,
+        otPay: Math.round(exactHours * rate),
+        rate,
+        type: "OT"
+      };
+    }
+
+    // Calculate Office KM carried forward in the same month prior to selectedDate
+    function getBroughtForwardOfficeKm(allTrips, selectedDate) {
+      const monthPrefix = selectedDate.slice(0, 7);
+      return allTrips
+        .filter(t => t.date.startsWith(monthPrefix) && t.date < selectedDate && t.isOfficeUse)
+        .reduce((sum, t) => sum + t.distance, 0);
+    }
+
+    function getUsageLabel(settings) {
+      const lbl = (settings && settings.usageLabel ? String(settings.usageLabel) : "").trim();
+      return lbl || "Office Use";
+    }
+
+    function handleUsagePresetChange() {
+      const preset = document.getElementById("setUsageLabelPreset").value;
+      const customEl = document.getElementById("setUsageLabelCustom");
+      if (preset !== "custom") {
+        customEl.value = preset;
+      }
+    }
+
+    function applyLocationChip(fieldId, loc) {
+      const el = document.getElementById(fieldId);
+      if (!el) return;
+      el.value = loc;
+      el.focus();
+    }
+
+    function renderLocationChips() {
+      const locs = getLocations().slice(-12);
+      const makeHtml = (fieldId) => locs.map(l => {
+        const safe = l.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
+        return `<button type="button" class="icon-btn" style="padding:3px 8px; font-size:0.74rem; border-radius:999px;" onclick="applyLocationChip('${fieldId}', decodeURIComponent('${encodeURIComponent(l)}'))">${safe}</button>`;
+      }).join("");
+      const depEl = document.getElementById("departureChips");
+      const arrEl = document.getElementById("arrivalChips");
+      if (depEl) depEl.innerHTML = makeHtml("departureInput");
+      if (arrEl) arrEl.innerHTML = makeHtml("arrivalInput");
+    }
+
+    function fmtMMK(num) {
+      return num.toLocaleString("en-US") + " MMK";
+    }
+
+    // Init
+    document.getElementById("selectedDate").value = getTodayDateStr();
+    renderAll();
+
+    function changeDate(days) {
+      const input = document.getElementById("selectedDate");
+      const d = new Date(input.value);
+      d.setDate(d.getDate() + days);
+      input.value = d.toISOString().split("T")[0];
+      renderAll();
+    }
+
+    function openSettings() {
+      const s = getSettings();
+      document.getElementById("setCompanyName").value = s.companyName;
+      const usageLbl = getUsageLabel(s);
+      const presetEl = document.getElementById("setUsageLabelPreset");
+      const presets = ["Office Use", "CEO Use", "MD Use", "Client Use"];
+      presetEl.value = presets.includes(usageLbl) ? usageLbl : "custom";
+      document.getElementById("setUsageLabelCustom").value = usageLbl;
+      document.getElementById("setCarNo").value = s.carNo;
+      document.getElementById("setCarType").value = s.carType;
+      document.getElementById("setFuelType").value = s.fuelType;
+      document.getElementById("setDriver").value = s.driver;
+      document.getElementById("setEnableOT").checked = s.enableOT;
+      document.getElementById("setEnableHoliday").checked = s.enableHoliday;
+      document.getElementById("setEnableExtraKm").checked = s.enableExtraKm;
+      document.getElementById("setShowOTInPNG").checked = s.showOTInPNG;
+      document.getElementById("setShowPriceInPNG").checked = !!s.showPriceInPNG;
+      document.getElementById("setShowSignaturesInPNG").checked = s.showSignaturesInPNG !== false;
+      document.getElementById("setShowPriceInPDF").checked = s.showPriceInPDF !== false;
+      document.getElementById("setWorkStart").value = s.workStart;
+      document.getElementById("setWorkEnd").value = s.workEnd;
+      document.getElementById("setOtRate").value = s.otRate;
+      document.getElementById("setHolidayRate").value = s.holidayRate;
+      document.getElementById("setMonthlyLimit").value = s.monthlyLimit;
+      document.getElementById("setExtraKmRate").value = s.extraKmRate;
+      document.getElementById("settingsModal").classList.add("open");
+    }
+
+    function closeSettings() {
+      document.getElementById("settingsModal").classList.remove("open");
+    }
+
+    function saveSettings() {
+      const s = {
+        companyName: document.getElementById("setCompanyName").value.trim() || "CORPORATE FLEET MANAGEMENT",
+        usageLabel: (document.getElementById("setUsageLabelCustom").value.trim() || document.getElementById("setUsageLabelPreset").value || "Office Use"),
+        carNo: document.getElementById("setCarNo").value.trim() || "-",
+        carType: document.getElementById("setCarType").value.trim() || "-",
+        fuelType: document.getElementById("setFuelType").value.trim() || "-",
+        driver: document.getElementById("setDriver").value.trim() || "-",
+        enableOT: document.getElementById("setEnableOT").checked,
+        enableHoliday: document.getElementById("setEnableHoliday").checked,
+        enableExtraKm: document.getElementById("setEnableExtraKm").checked,
+        showOTInPNG: document.getElementById("setShowOTInPNG").checked,
+        showPriceInPNG: document.getElementById("setShowPriceInPNG").checked,
+        showPriceInPDF: document.getElementById("setShowPriceInPDF").checked,
+        showSignaturesInPNG: document.getElementById("setShowSignaturesInPNG").checked,
+        workStart: document.getElementById("setWorkStart").value || "08:00",
+        workEnd: document.getElementById("setWorkEnd").value || "18:00",
+        otRate: parseFloat(document.getElementById("setOtRate").value) || 0,
+        holidayRate: parseFloat(document.getElementById("setHolidayRate").value) || 0,
+        monthlyLimit: parseFloat(document.getElementById("setMonthlyLimit").value) || 3000,
+        extraKmRate: parseFloat(document.getElementById("setExtraKmRate").value) || 0
+      };
+      localStorage.setItem(KEY_SETTINGS, JSON.stringify(s));
+      closeSettings();
+      renderAll();
+    }
+
+    function startTrip() {
+      const startKm = parseFloat(document.getElementById("startKmInput").value);
+      const departure = document.getElementById("departureInput").value.trim();
+      const arrival = document.getElementById("arrivalInput").value.trim();
+      const isOfficeUse = document.getElementById("isOfficeUseInput").checked;
+
+      if (isNaN(startKm) || !departure || !arrival) {
+        alert("Start KM၊ စထွက်မည့်နေရာ နှင့် သွားမည့်နေရာ အကုန်ဖြည့်ပေးပါ။");
+        return;
+      }
+
+      saveLocation(departure);
+      saveLocation(arrival);
+
+      const active = {
+        date: document.getElementById("selectedDate").value,
+        startKm,
+        departure,
+        arrival,
+        isOfficeUse,
+        startTime: getCurrentTime24()
+      };
+      localStorage.setItem(KEY_ACTIVE, JSON.stringify(active));
+      renderAll();
+    }
+
+    function endTrip() {
+      const active = getActiveTrip();
+      if (!active) return;
+
+      const endKm = parseFloat(document.getElementById("endKmInput").value);
+      if (isNaN(endKm) || endKm < active.startKm) {
+        alert("End KM သည် Start KM (" + active.startKm + ") ထက် ကြီးရပါမည် (သို့) တူညီရပါမည်။");
+        return;
+      }
+
+      const trips = getTrips();
+      trips.push({
+        id: Date.now(),
+        date: active.date,
+        startTime: active.startTime,
+        endTime: getCurrentTime24(),
+        departure: active.departure,
+        arrival: active.arrival,
+        startKm: active.startKm,
+        endKm,
+        distance: +(endKm - active.startKm).toFixed(1),
+        isOfficeUse: active.isOfficeUse
+      });
+
+      localStorage.setItem(KEY_TRIPS, JSON.stringify(trips));
+      localStorage.removeItem(KEY_ACTIVE);
+      document.getElementById("endKmInput").value = "";
+      document.getElementById("departureInput").value = "";
+      document.getElementById("arrivalInput").value = "";
+      renderAll();
+    }
+
+    function cancelActiveTrip() {
+      if (confirm("လက်ရှိ ခရီးစဉ်ကို ဖျက်သိမ်းမှာ သေချာပါသလား?")) {
+        localStorage.removeItem(KEY_ACTIVE);
+        renderAll();
+      }
+    }
+
+    function openEditTripModal(id) {
+      const t = getTrips().find(item => item.id === id);
+      if (!t) return;
+      document.getElementById("editTripId").value = t.id;
+      document.getElementById("editStartTime").value = t.startTime || "08:00";
+      document.getElementById("editEndTime").value = t.endTime || "18:00";
+      document.getElementById("editDeparture").value = t.departure || "";
+      document.getElementById("editArrival").value = t.arrival || "";
+      document.getElementById("editStartKm").value = t.startKm;
+      document.getElementById("editEndKm").value = t.endKm;
+      document.getElementById("editIsOfficeUse").checked = !!t.isOfficeUse;
+      document.getElementById("editTripModal").classList.add("open");
+    }
+
+    function closeEditTripModal() {
+      document.getElementById("editTripModal").classList.remove("open");
+    }
+
+    function saveEditedTrip() {
+      const id = Number(document.getElementById("editTripId").value);
+      const startTime = document.getElementById("editStartTime").value;
+      const endTime = document.getElementById("editEndTime").value;
+      const departure = document.getElementById("editDeparture").value.trim();
+      const arrival = document.getElementById("editArrival").value.trim();
+      const startKm = parseFloat(document.getElementById("editStartKm").value);
+      const endKm = parseFloat(document.getElementById("editEndKm").value);
+      const isOfficeUse = document.getElementById("editIsOfficeUse").checked;
+
+      if (!startTime || !endTime || !departure || !arrival || isNaN(startKm) || isNaN(endKm) || endKm < startKm) {
+        alert("အချိန်၊ နေရာ နှင့် KM (End KM >= Start KM) ကို မှန်ကန်စွာ ဖြည့်ပေးပါ။");
+        return;
+      }
+
+      saveLocation(departure);
+      saveLocation(arrival);
+
+      const trips = getTrips().map(t => {
+        if (t.id !== id) return t;
+        return {
+          ...t,
+          startTime,
+          endTime,
+          departure,
+          arrival,
+          startKm,
+          endKm,
+          distance: +(endKm - startKm).toFixed(1),
+          isOfficeUse
+        };
+      });
+
+      localStorage.setItem(KEY_TRIPS, JSON.stringify(trips));
+      closeEditTripModal();
+      renderAll();
+    }
+
+    function deleteTrip(id) {
+      if (!confirm("ဒီမှတ်တမ်းကို ဖျက်မှာ သေချာပါသလား?")) return;
+      const trips = getTrips().filter(t => t.id !== id);
+      localStorage.setItem(KEY_TRIPS, JSON.stringify(trips));
+      renderAll();
+    }
+
+    function renderAll() {
+      const s = getSettings();
+      const selectedDate = document.getElementById("selectedDate").value;
+      const status = getDateStatus(selectedDate);
+
+      document.getElementById("selectedDayName").textContent = `${status.dayNameEn} (${status.dayNameMy})`;
+      document.getElementById("displayCarNo").textContent = s.carNo;
+      document.getElementById("displayCarType").textContent = s.carType;
+      document.getElementById("displayDriver").textContent = s.driver;
+      document.getElementById("displayFuelType").textContent = s.fuelType;
+
+      document.getElementById("locationHistoryList").innerHTML =
+        getLocations().map(l => `<option value="${l}">`).join("");
+      renderLocationChips();
+      const usageLabel = getUsageLabel(s);
+      document.getElementById("startUsageLabelText").textContent = `${usageLabel} ထဲ ထည့်တွက်မည်`;
+      document.getElementById("editUsageLabelText").textContent = `${usageLabel} ထဲ ထည့်တွက်မည်`;
+      document.getElementById("dailyUsageKmLabel").textContent = `${usageLabel} KM (Today)`;
+
+      const badges = [];
+      if (status.isSunday) badges.push(`<span class="badge badge-sunday">Sunday</span>`);
+      if (status.isHoliday) badges.push(`<span class="badge badge-holiday">အစိုးရရုံးပိတ်ရက်</span>`);
+      if (status.isDayOff) badges.push(`<span class="badge badge-off">ပိတ်ရက် (Day Off)</span>`);
+      if (badges.length === 0) badges.push(`<span class="badge badge-normal">Normal Workday</span>`);
+      document.getElementById("dayBadges").innerHTML = badges.join("");
+
+      document.getElementById("btnToggleHoliday").className =
+        status.isHoliday ? "btn btn-sm btn-danger" : "btn btn-sm btn-outline";
+      document.getElementById("btnToggleDayOff").className =
+        status.isDayOff ? "btn btn-sm btn-primary" : "btn btn-sm btn-outline";
+
+      const allTrips = getTrips();
+      const dayTrips = allTrips
+        .filter(t => t.date === selectedDate)
+        .sort((a, b) => (a.startTime || "").localeCompare(b.startTime || "") || (a.endTime || "").localeCompare(b.endTime || "") || (a.id || 0) - (b.id || 0));
+      const prevOfficeKm = getBroughtForwardOfficeKm(allTrips, selectedDate);
+
+      if (allTrips.length > 0) {
+        document.getElementById("startKmInput").value = allTrips[allTrips.length - 1].endKm;
+      }
+
+      let dailyOfficeKm = 0, dailyOtHours = 0, dailyOtPay = 0;
+      dayTrips.forEach(t => {
+        if (t.isOfficeUse) dailyOfficeKm += t.distance;
+        const ot = calcTripOT(t, s);
+        dailyOtHours += ot.otHours;
+        dailyOtPay += ot.otPay;
+      });
+
+      const cumulativeKm = prevOfficeKm + dailyOfficeKm;
+      const monthStartStr = selectedDate.slice(0, 7) + "-01";
+      document.getElementById("rangeKmLabel").textContent = `ဒီလအတွင်း (${monthStartStr} → ${selectedDate}) ${usageLabel} KM`;
+      document.getElementById("displayRangeKm").textContent = `${+cumulativeKm.toFixed(1)} KM`;
+      document.getElementById("displayPrevKm").textContent = `${+prevOfficeKm.toFixed(1)} KM`;
+      document.getElementById("dailyOfficeKm").textContent = `${+dailyOfficeKm.toFixed(1)} KM`;
+      document.getElementById("dailyCumulativeKm").textContent = `${+cumulativeKm.toFixed(1)} KM`;
+
+      const noteBar = document.getElementById("dayFlagNoteBar");
+      const notes = [];
+      if (status.isHoliday) notes.push(`ရုံးပိတ်ရက်: ${status.holidayNote || "Yes"}`);
+      if (status.isDayOff) notes.push(`ပိတ်ရက်: ${status.dayoffNote || "Yes"}`);
+      if (notes.length > 0) {
+        noteBar.style.display = "flex";
+        document.getElementById("dayFlagNoteText").textContent = notes.join(" | ");
+      } else {
+        noteBar.style.display = "none";
+      }
+      document.getElementById("dailyOtHours").textContent = formatExactDuration(dailyOtHours);
+      document.getElementById("dailyOtPay").textContent = fmtMMK(dailyOtPay);
+      document.getElementById("dailyOtLabel").textContent =
+        (status.isSunday || status.isHoliday) ? "Sun/Holiday Hours" : "OT Hours (After " + formatAMPM(s.workEnd) + ")";
+
+      const active = getActiveTrip();
+      if (active) {
+        document.getElementById("activeTripCard").style.display = "block";
+        document.getElementById("startTripCard").style.display = "none";
+        document.getElementById("activeRoute").textContent = `${active.departure} → ${active.arrival}`;
+        document.getElementById("activeMeta").textContent =
+          `Start: ${formatAMPM(active.startTime)} | Start KM: ${active.startKm} | ${active.isOfficeUse ? getUsageLabel(s) : "Excluded"}`;
+      } else {
+        document.getElementById("activeTripCard").style.display = "none";
+        document.getElementById("startTripCard").style.display = "block";
+      }
+
+      const listEl = document.getElementById("tripList");
+      if (dayTrips.length === 0) {
+        listEl.innerHTML = `<div class="empty">${status.isDayOff ? "ပိတ်ရက်အဖြစ် သတ်မှတ်ထားပါသည်။" : "ဒီနေ့အတွက် မှတ်တမ်း မရှိသေးပါ။"}</div>`;
+      } else {
+        listEl.innerHTML = dayTrips.map(t => {
+          const ot = calcTripOT(t, s);
+          return `
+            <div class="trip-item ${t.isOfficeUse ? "" : "personal"}">
+              <div class="trip-meta">
+                <div class="trip-route">${t.departure} → ${t.arrival}</div>
+                <div class="trip-sub">🕒 ${formatAMPM(t.startTime)} - ${formatAMPM(t.endTime)}<br>📏 ${t.startKm} → ${t.endKm} KM</div>
+                <div class="trip-tags">
+                  <span class="tag ${t.isOfficeUse ? "tag-office" : "tag-excluded"}">${t.isOfficeUse ? getUsageLabel(s) : "Not Counted"}</span>
+                  ${ot.otHours > 0 ? `<span class="tag tag-ot">${ot.type}: ${ot.otHours}h (${fmtMMK(ot.otPay)})</span>` : ""}
+                </div>
+              </div>
+              <div class="trip-right">
+                <div class="trip-km ${t.isOfficeUse ? "" : "excluded"}">${t.distance} KM</div>
+                <div style="display:flex; gap:4px; justify-content:flex-end;">
+                  <button class="del-btn" style="background:rgba(56,189,248,0.18); color:#7dd3fc;" onclick="openEditTripModal(${t.id})">Edit</button>
+                  <button class="del-btn" onclick="deleteTrip(${t.id})">Delete</button>
+                </div>
+              </div>
+            </div>
+          `;
+        }).join("");
+      }
+
+      // Monthly Summary
+      const monthPrefix = selectedDate.slice(0, 7);
+      const monthTrips = allTrips.filter(t => t.date.startsWith(monthPrefix));
+      let mOfficeKm = 0, mAllKm = 0, mOtHours = 0, mOtPay = 0, mHolHours = 0, mHolPay = 0;
+
+      monthTrips.forEach(t => {
+        mAllKm += t.distance;
+        if (t.isOfficeUse) mOfficeKm += t.distance;
+        const ot = calcTripOT(t, s);
+        if (ot.type === "Sunday" || ot.type === "Holiday") {
+          mHolHours += ot.otHours;
+          mHolPay += ot.otPay;
+        } else if (ot.type === "OT") {
+          mOtHours += ot.otHours;
+          mOtPay += ot.otPay;
+        }
+      });
+
+      const extraKm = (s.enableExtraKm && mOfficeKm > s.monthlyLimit) ? +(mOfficeKm - s.monthlyLimit).toFixed(1) : 0;
+      const extraKmPay = Math.round(extraKm * s.extraKmRate);
+      const grandTotalPay = mOtPay + mHolPay + extraKmPay;
+
+      document.getElementById("monthlyTitle").textContent = `📊 Monthly Summary (${monthPrefix})`;
+      document.getElementById("monthlySummaryContent").innerHTML = `
+        <div class="month-row"><span>${getUsageLabel(s)} KM (Limit: ${s.monthlyLimit} KM)</span><strong>${+mOfficeKm.toFixed(1)} KM</strong></div>
+        <div class="month-row"><span>Total Odometer KM (incl. Excluded)</span><strong>${+mAllKm.toFixed(1)} KM</strong></div>
+        <div class="month-row"><span>Extra KM (${s.enableExtraKm ? fmtMMK(s.extraKmRate) + "/KM" : "OFF"})</span><strong>${extraKm} KM (${fmtMMK(extraKmPay)})</strong></div>
+        <div class="month-row"><span>Normal OT (${s.enableOT ? fmtMMK(s.otRate) + "/hr" : "OFF"})</span><strong>${+mOtHours.toFixed(2)} hr (${fmtMMK(mOtPay)})</strong></div>
+        <div class="month-row"><span>Sun/Holiday (${s.enableHoliday ? fmtMMK(s.holidayRate) + "/hr" : "OFF"})</span><strong>${+mHolHours.toFixed(2)} hr (${fmtMMK(mHolPay)})</strong></div>
+        <div class="month-row total"><span>Total Additional Pay</span><strong>${fmtMMK(grandTotalPay)}</strong></div>
+      `;
+    }
+
+    // Corporate Standard Daily PNG Export
+    async function exportDailyPNG() {
+      const s = getSettings();
+      const dateStr = document.getElementById("selectedDate").value;
+      const status = getDateStatus(dateStr);
+      const allTrips = getTrips();
+      const dayTrips = allTrips.filter(t => t.date === dateStr);
+      const prevOfficeKm = getBroughtForwardOfficeKm(allTrips, dateStr);
+
+      let dailyOfficeKm = 0, dailyOtHours = 0, dailyOtPay = 0;
+      dayTrips.forEach(t => {
+        if (t.isOfficeUse) dailyOfficeKm += t.distance;
+        const ot = calcTripOT(t, s);
+        dailyOtHours += ot.otHours;
+        dailyOtPay += ot.otPay;
+      });
+      const cumulativeKm = prevOfficeKm + dailyOfficeKm;
+
+      let badgeClass = "normal", badgeLabel = "NORMAL WORKDAY";
+      if (status.isDayOff) { badgeClass = "dayoff"; badgeLabel = "DAY OFF"; }
+      else if (status.isHoliday) { badgeClass = "holiday"; badgeLabel = "PUBLIC HOLIDAY"; }
+      else if (status.isSunday) { badgeClass = "sunday"; badgeLabel = "SUNDAY"; }
+
+      const showOT = s.showOTInPNG;
+      const showPricePNG = !!s.showPriceInPNG;
+
+      // Strictly export ONLY the selected date's trips in PNG History (previous days stay in Previous KM / B/F KPI only)
+      const pngTrips = dayTrips
+        .filter(t => t.date === dateStr)
+        .sort((a, b) => (a.startTime || "").localeCompare(b.startTime || "") || (a.endTime || "").localeCompare(b.endTime || "") || (a.id || 0) - (b.id || 0));
+      const rowsHtml = pngTrips.length === 0
+        ? `<tr><td colspan="${showOT ? 7 : 6}" style="text-align:center; padding:14px;">${status.isDayOff ? "Day Off (No Trips)" : "No Trips Recorded"}</td></tr>`
+        : pngTrips.map((t, idx) => {
+            const ot = calcTripOT(t, s);
+            return `
+              <tr>
+                <td>${idx + 1}</td>
+                <td>${formatAMPM(t.startTime)} - ${formatAMPM(t.endTime)}</td>
+                <td>${t.departure} → ${t.arrival}</td>
+                <td>${t.startKm} - ${t.endKm}</td>
+                <td>${t.distance} KM</td>
+                <td>${t.isOfficeUse ? getUsageLabel(s) : "Excluded"}</td>
+                ${showOT ? `<td>${ot.otHours > 0 ? (showPricePNG ? `${ot.type} ${formatExactDuration(ot.otHours)} @ ${ot.rate.toLocaleString()}/h<br>${fmtMMK(ot.otPay)}` : `${ot.type}: ${formatExactDuration(ot.otHours)}`) : "-"}</td>` : ""}
+              </tr>
+            `;
+          }).join("");
+
+      const container = document.getElementById("pngExportContainer");
+      container.innerHTML = `
+        <div class="a4-sheet">
+          <div class="a4-top">
+            <div>
+              <h2>Daily Vehicle Mileage Report</h2>
+              <p>${s.companyName}</p>
+            </div>
+            <div class="a4-date">
+              <div><strong>Date:</strong> ${dateStr} (${status.dayNameEn})</div>
+              <div><strong>Status:</strong> ${badgeLabel}</div>
+            </div>
+          </div>
+
+          <table class="a4-info-table">
+            <tr>
+              <th>Car No.</th><td>${s.carNo}</td>
+              <th>Car Type</th><td>${s.carType}</td>
+              <th>Fuel</th><td>${s.fuelType}</td>
+              <th>Driver</th><td>${s.driver}</td>
+            </tr>
+          </table>
+
+          <table class="a4-info-table">
+            <tr>
+              <th>Previous KM (B/F)</th><td>${+prevOfficeKm.toFixed(1)} KM</td>
+              <th id="pngTodayUsageTh">Today Office Use KM</th><td>${+dailyOfficeKm.toFixed(1)} KM</td>
+              <th>Cumulative KM</th><td>${+cumulativeKm.toFixed(1)} KM</td>
+              ${showOT ? (showPricePNG ? `<th>OT / Holiday (Rate: OT ${s.otRate.toLocaleString()}/h, Sun/Hol ${s.holidayRate.toLocaleString()}/h)</th><td>${formatExactDuration(dailyOtHours)} (${fmtMMK(dailyOtPay)})</td>` : `<th>OT / Holiday Time</th><td>${formatExactDuration(dailyOtHours)}</td>`) : ""}
+            </tr>
+          </table>
+
+          <table class="a4-grid-table">
+            <thead>
+              <tr>
+                <th style="width:34px;">#</th>
+                <th>Time</th>
+                <th>Route</th>
+                <th>Odometer</th>
+                <th>Distance</th>
+                <th>Type</th>
+                ${showOT ? `<th>OT / Holiday</th>` : ""}
+              </tr>
+            </thead>
+            <tbody>${rowsHtml}</tbody>
+          </table>
+
+          ${s.showSignaturesInPNG !== false ? `
+          <div class="a4-signs">
+            <div class="a4-sign-line">Driver Signature (${s.driver})</div>
+            <div class="a4-sign-line">Checked / Approved By</div>
+          </div>` : ""}
+
+          <div class="a4-foot">
+            <span>Monthly Limit: ${s.monthlyLimit.toLocaleString()} KM</span>
+            <span>${new Date().toLocaleString()}</span>
+          </div>
+        </div>
+      `;
+
+      const canvas = await html2canvas(container, {
+        scale: 3,
+        backgroundColor: "#ffffff",
+        useCORS: true,
+        logging: false
+      });
+      container.innerHTML = "";
+
+      const link = document.createElement("a");
+      link.download = `Mileage_Report_${dateStr}_${status.dayNameEn}.png`;
+      link.href = canvas.toDataURL("image/png");
+      link.click();
+    }
+
+    function exportMonthlyPDF() {
+      const { jsPDF } = window.jspdf;
+      const doc = new jsPDF("landscape");
+      const s = getSettings();
+      const monthPrefix = document.getElementById("selectedDate").value.slice(0, 7);
+
+      const monthTrips = getTrips()
+        .filter(t => t.date.startsWith(monthPrefix))
+        .sort((a, b) => a.date.localeCompare(b.date) || (a.startTime || "").localeCompare(b.startTime || "") || (a.endTime || "").localeCompare(b.endTime || "") || (a.id || 0) - (b.id || 0));
+
+      let mOfficeKm = 0, mOtPay = 0, mHolPay = 0, mOtMinutes = 0, mHolMinutes = 0;
+      const allFlags = getDayFlags();
+      const rowHighlights = [];
+      const rows = [];
+
+      const tripDates = new Set(monthTrips.map(t => t.date));
+      const flagOnlyDates = Object.keys(allFlags)
+        .filter(d => d.startsWith(monthPrefix) && !tripDates.has(d))
+        .filter(d => allFlags[d].holiday || allFlags[d].dayoff);
+
+      const combinedDates = Array.from(new Set([...tripDates, ...flagOnlyDates])).sort();
+
+      combinedDates.forEach(d => {
+        const st = getDateStatus(d);
+        const f = allFlags[d] || {};
+        const dayFlagLabels = [];
+        if (f.holiday) dayFlagLabels.push(`Public Holiday${f.holidayNote ? " (" + f.holidayNote + ")" : ""}`);
+        if (f.dayoff) dayFlagLabels.push(`Day Off${f.dayoffNote ? " (" + f.dayoffNote + ")" : ""}`);
+        const dayFlagText = dayFlagLabels.join(" / ");
+        const highlightType = f.holiday ? "holiday" : (f.dayoff ? "dayoff" : null);
+
+        const dTrips = monthTrips.filter(t => t.date === d);
+        if (dTrips.length === 0) {
+          rows.push([
+            `${d}\n(${st.dayNameEn.slice(0, 3)})`,
+            "-",
+            dayFlagText || "Day Off",
+            "-",
+            "0 KM",
+            f.holiday ? "Public Holiday" : "Day Off",
+            dayFlagText
+          ]);
+          rowHighlights.push(highlightType);
+        } else {
+          dTrips.forEach(t => {
+            if (t.isOfficeUse) mOfficeKm += t.distance;
+            const ot = calcTripOT(t, s);
+            if (ot.type === "Sunday" || ot.type === "Holiday") {
+              mHolPay += ot.otPay;
+              mHolMinutes += ot.otMinutes || 0;
+            } else if (ot.type === "OT") {
+              mOtPay += ot.otPay;
+              mOtMinutes += ot.otMinutes || 0;
+            }
+
+            const showPricePDF = s.showPriceInPDF !== false;
+            const otCol = [
+              ot.otHours > 0
+                ? (showPricePDF
+                    ? `${ot.type}: ${formatExactDuration(ot.otHours)} @ ${ot.rate.toLocaleString()}/h (${ot.otPay.toLocaleString()} MMK)`
+                    : `${ot.type}: ${formatExactDuration(ot.otHours)}`)
+                : "-",
+              dayFlagText
+            ].filter(x => x && x !== "-").join(" | ") || "-";
+
+            rows.push([
+              `${t.date}\n(${st.dayNameEn.slice(0, 3)})`,
+              `${formatAMPM(t.startTime)} - ${formatAMPM(t.endTime)}`,
+              `${t.departure} -> ${t.arrival}`,
+              `${t.startKm} - ${t.endKm}`,
+              `${t.distance} KM`,
+              t.isOfficeUse ? getUsageLabel(s) : "Excluded",
+              otCol
+            ]);
+            rowHighlights.push(highlightType);
+          });
+        }
+      });
+
+      const extraKm = (s.enableExtraKm && mOfficeKm > s.monthlyLimit) ? +(mOfficeKm - s.monthlyLimit).toFixed(1) : 0;
+      const extraKmPay = Math.round(extraKm * s.extraKmRate);
+      const grandTotal = mOtPay + mHolPay + extraKmPay;
+
+      const showPricePDF = s.showPriceInPDF !== false;
+      const totalOtMinutes = mOtMinutes + mHolMinutes;
+
+      // Top Title Banner Box (Dark slate with crisp white text)
+      doc.setFillColor(30, 41, 59);
+      doc.roundedRect(14, 9, 269, 17, 2, 2, "F");
+
+      doc.setFontSize(14);
+      doc.setTextColor(255, 255, 255);
+      doc.text(`${s.companyName} — Monthly Mileage & OT Report (${monthPrefix})`, 18, 16.5);
+
+      doc.setFontSize(9.2);
+      doc.setTextColor(255, 255, 255);
+      doc.text(`Car: ${s.carNo} (${s.carType})   |   Fuel: ${s.fuelType}   |   Driver: ${s.driver}`, 18, 22.8);
+
+      // Reset text color for tables
+      doc.setTextColor(15, 23, 42);
+
+      // Summary Table (clean spacing so text never overlaps)
+      const summaryHead = showPricePDF
+        ? [["Summary Item", "Quantity / Hours", "Rate", "Amount (MMK)"]]
+        : [["Summary Item", "Quantity / Hours", "Notes"]];
+
+      const summaryBody = showPricePDF
+        ? [
+            [`${getUsageLabel(s)} KM (Monthly Limit: ${s.monthlyLimit.toLocaleString()} KM)`, `${+mOfficeKm.toFixed(1)} KM`, "-", "-"],
+            ["Extra KM Over Limit", `${extraKm} KM`, `${s.extraKmRate.toLocaleString()} MMK / KM`, `${extraKmPay.toLocaleString()} MMK`],
+            ["Normal OT (After Work Hours)", formatExactDuration(mOtMinutes / 60), `${s.otRate.toLocaleString()} MMK / hr`, `${mOtPay.toLocaleString()} MMK`],
+            ["Sunday / Public Holiday OT", formatExactDuration(mHolMinutes / 60), `${s.holidayRate.toLocaleString()} MMK / hr`, `${mHolPay.toLocaleString()} MMK`],
+            ["TOTAL PAYABLE (OT + Holiday + Extra KM)", formatExactDuration(totalOtMinutes / 60), "-", `${grandTotal.toLocaleString()} MMK`]
+          ]
+        : [
+            [`${getUsageLabel(s)} KM`, `${+mOfficeKm.toFixed(1)} KM`, `Monthly Limit: ${s.monthlyLimit.toLocaleString()} KM`],
+            ["Extra KM Over Limit", `${extraKm} KM`, "-"],
+            ["Normal OT (After Work Hours)", formatExactDuration(mOtMinutes / 60), "-"],
+            ["Sunday / Public Holiday OT", formatExactDuration(mHolMinutes / 60), "-"],
+            ["TOTAL OT / HOLIDAY TIME", formatExactDuration(totalOtMinutes / 60), "-"]
+          ];
+
+      doc.autoTable({
+        startY: 28,
+        head: summaryHead,
+        body: summaryBody,
+        theme: "grid",
+        headStyles: { fillColor: [30, 41, 59], textColor: [255, 255, 255], fontSize: 9, cellPadding: 3 },
+        styles: { fontSize: 8.8, cellPadding: 3, textColor: [15, 23, 42] },
+        didParseCell: function(data) {
+          if (data.section === "body" && data.row.index === summaryBody.length - 1) {
+            data.cell.styles.fillColor = [241, 245, 249];
+            data.cell.styles.fontStyle = "bold";
+          }
+        }
+      });
+
+      const tableStartY = doc.lastAutoTable.finalY + 8;
+
+      doc.autoTable({
+        startY: tableStartY,
+        head: [["Date (Day)", "Time (AM/PM)", "Route", "Odometer", "Distance", "Type", "OT / Holiday / Day Off"]],
+        body: rows.length ? rows : [["-", "-", "No trips recorded", "-", "0 KM", "-", "-"]],
+        theme: "grid",
+        headStyles: { fillColor: [30, 41, 59], textColor: [255, 255, 255], fontSize: 8.5, cellPadding: 3 },
+        styles: { fontSize: 8.3, cellPadding: 2.8 },
+        didParseCell: function(data) {
+          if (data.section === "body") {
+            const hl = rowHighlights[data.row.index];
+            if (hl === "holiday") {
+              data.cell.styles.fillColor = [254, 226, 226];
+              data.cell.styles.textColor = [153, 27, 27];
+              if (data.column.index === 6 || data.column.index === 5) data.cell.styles.fontStyle = "bold";
+            } else if (hl === "dayoff") {
+              data.cell.styles.fillColor = [224, 242, 254];
+              data.cell.styles.textColor = [7, 89, 133];
+              if (data.column.index === 6 || data.column.index === 5) data.cell.styles.fontStyle = "bold";
+            }
+          }
+        }
+      });
+
+      doc.save(`Mileage_OT_Report_${monthPrefix}.pdf`);
+    }
+  </script>
+</body>
+</html>
